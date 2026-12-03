@@ -37,14 +37,25 @@ def note_events(stream) -> Counter:
     sounding = stream.toSoundingPitch(inPlace=False)
     events = Counter()
     for part in sounding.parts or [sounding]:
-        flat = part.stripTies(inPlace=False).flatten()
-        for element in flat.notes:
-            if element.duration.isGrace or element.classes[0].endswith("Symbol"):
-                continue
+        for element in _sounding_notes(part):
             onset, length = _snap(element.offset), _snap(element.quarterLength)
             for single in _members(element):
                 events[(onset, _pitch_id(single), length)] += 1
     return events
+
+
+def _sounding_notes(part):
+    """The notes and chords of a part with ties merged, graces and chord
+    symbols left out.
+
+    Ties are merged one voice at a time: music21's stripTies flattens a
+    part's voices together and then cannot join tied chords that another
+    voice's notes or rests fall between.
+    """
+    for voice in part.voicesToParts().parts:
+        for element in voice.stripTies(inPlace=False).flatten().notes:
+            if not (element.duration.isGrace or element.classes[0].endswith("Symbol")):
+                yield element
 
 
 def _members(element):
@@ -167,10 +178,7 @@ def _parts(stream) -> list:
 def _bar_events(part, starts, names) -> dict:
     offsets = [offset for offset, _ in starts]
     bars = {}
-    flat = part.toSoundingPitch(inPlace=False).stripTies(inPlace=False).flatten()
-    for element in flat.notes:
-        if element.duration.isGrace or element.classes[0].endswith("Symbol"):
-            continue
+    for element in _sounding_notes(part.toSoundingPitch(inPlace=False)):
         index = max(bisect_right(offsets, float(element.offset)) - 1, 0)
         onset = _snap(element.offset - offsets[index])
         length = _snap(element.quarterLength)
