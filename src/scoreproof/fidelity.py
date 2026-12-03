@@ -52,8 +52,10 @@ def _sounding_notes(part):
     only when they are next to each other once the part is flattened, and
     converter21 reads ABC back with a voice of rests beside the music.
     """
-    flat = part.flatten().notes.stream().stripTies(inPlace=False)
-    for element in flat.notes:
+    part = part.__deepcopy__()
+    part.remove(list(part.recurse().getElementsByClass("Rest")), recurse=True)
+    part.stripTies(inPlace=True)
+    for element in part.flatten().notes:
         if not (element.duration.isGrace or element.classes[0].endswith("Symbol")):
             yield element
 

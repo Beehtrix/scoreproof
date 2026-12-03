@@ -204,6 +204,20 @@ class TestFidelity:
         events = fidelity.note_events(score)
         assert events == {(0.0, 61, 3.0): 1, (0.0, 64, 3.0): 1}
 
+    def test_ties_do_not_merge_across_voices_of_a_part(self):
+        import music21
+
+        def tied(kind):
+            tied = music21.note.Note("C4")
+            tied.tie = music21.tie.Tie(kind)
+            return tied
+
+        part = music21.stream.Part()
+        part.insert(0, music21.stream.Voice([tied("start"), music21.note.Note("C4")]))
+        part.insert(0, music21.stream.Voice([music21.note.Note("C4"), tied("stop")]))
+        events = fidelity.note_events(music21.stream.Score([part]))
+        assert events == {(0.0, 60, 2.0): 1, (0.0, 60, 1.0): 1, (1.0, 60, 1.0): 1}
+
     def test_unexpandable_repeats_compare_as_written(self, chorale, monkeypatch):
         stream = load(chorale).stream
 
