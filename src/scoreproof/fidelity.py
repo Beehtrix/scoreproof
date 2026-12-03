@@ -48,14 +48,14 @@ def _sounding_notes(part):
     """The notes and chords of a part with ties merged, graces and chord
     symbols left out.
 
-    Ties are merged one voice at a time: music21's stripTies flattens a
-    part's voices together and then cannot join tied chords that another
-    voice's notes or rests fall between.
+    Rests go before ties are merged: music21's stripTies joins tied chords
+    only when they are next to each other once the part is flattened, and
+    converter21 reads ABC back with a voice of rests beside the music.
     """
-    for voice in part.voicesToParts().parts:
-        for element in voice.stripTies(inPlace=False).flatten().notes:
-            if not (element.duration.isGrace or element.classes[0].endswith("Symbol")):
-                yield element
+    flat = part.flatten().notes.stream().stripTies(inPlace=False)
+    for element in flat.notes:
+        if not (element.duration.isGrace or element.classes[0].endswith("Symbol")):
+            yield element
 
 
 def _members(element):

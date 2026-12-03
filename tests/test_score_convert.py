@@ -194,6 +194,16 @@ class TestFidelity:
         events = fidelity.note_events(_tied_chord(rest_voice=True))
         assert events == {(0.0, 61, 3.0): 1, (0.0, 64, 3.0): 1}
 
+    def test_tied_chords_merge_from_a_voice_into_a_bar_without_voices(self):
+        score = _tied_chord(rest_voice=True)
+        second = score.parts[0].getElementsByClass("Measure")[1]
+        tied = second.recurse().getElementsByClass("Chord").first()
+        for voice in list(second.voices):
+            second.remove(voice)
+        second.insert(0, tied)
+        events = fidelity.note_events(score)
+        assert events == {(0.0, 61, 3.0): 1, (0.0, 64, 3.0): 1}
+
     def test_unexpandable_repeats_compare_as_written(self, chorale, monkeypatch):
         stream = load(chorale).stream
 
